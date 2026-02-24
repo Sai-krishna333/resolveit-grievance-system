@@ -1,0 +1,34 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Global Background */
+body {
+  @apply bg-slate-100 text-gray-800;
+}
+
+/* Input Fields */
+.input {
+  @apply w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500;
+}
+
+/* Buttons */
+.btn-primary {
+  @apply w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 rounded-lg transition;
+}
+
+/* Card */
+.card {
+  @apply bg-white rounded-xl shadow-md p-6;
+}
+.input {
+  @apply w-full mb-3 p-2 border rounded;
+}
+
+.btn-primary {
+  @apply w-full bg-blue-600 text-white p-2 rounded hover:bg-blue-700;
+}
+
+.btn-google {
+  @apply w-full bg-red-500 text-white p-2 rounded hover:bg-red-600;
+}
