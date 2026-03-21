@@ -1,24 +1,27 @@
 import Sidebar from "../components/Sidebar";
 import Navbar from "../components/Navbar";
-import { Outlet, useLocation } from "react-router-dom";
+import { Outlet } from "react-router-dom";
 
 const DashboardLayout = () => {
-  const location = useLocation();
-
-  const role = location.pathname.startsWith("/admin")
-    ? "admin"
-    : "employee";
+  const role = localStorage.getItem("role");
 
   return (
-    <div className="flex h-screen overflow-hidden">
+    <div className="flex min-h-screen bg-gray-100 dark:bg-gray-900 transition-colors duration-300">
+
+      {/* Sidebar */}
       <Sidebar role={role} />
 
-      <div className="flex-1 flex flex-col bg-gray-100">
+      {/* Main Content */}
+      <div className="flex-1 flex flex-col">
+
+        {/* Top Navbar */}
         <Navbar />
 
-        <div className="flex-1 p-6 overflow-y-auto">
+        {/* Page Content */}
+        <main className="flex-1 p-6 overflow-y-auto bg-gray-100 dark:bg-gray-900 transition-colors duration-300">
           <Outlet />
-        </div>
+        </main>
+
       </div>
     </div>
   );

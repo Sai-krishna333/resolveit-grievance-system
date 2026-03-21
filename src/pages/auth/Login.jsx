@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
+import { GoogleLogin } from '@react-oauth/google';
 
 const Login = () => {
   const navigate = useNavigate();
@@ -12,31 +13,51 @@ const Login = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
     setLoading(true);
-
-    setTimeout(() => {
-      const users = JSON.parse(localStorage.getItem("users")) || [];
-
-      const user = users.find(
-        (u) =>
-          u.email === email &&
-          u.password === password &&
-          u.role === role
-      );
-
-      if (!user) {
-        setError("Invalid email or password");
-        setLoading(false);
-        return;
+    setError("");
+  
+    try {
+      const response = await fetch("http://localhost:8080/api/users/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          email,
+          password,
+          role
+        })
+      });
+  
+      console.log("Response status:", response.status);
+  
+      if (!response.ok) {
+        throw new Error("Invalid credentials");
       }
-
-      localStorage.setItem("isAuthenticated", "true");
-      localStorage.setItem("currentUser", JSON.stringify(user));
-
+  
+      const token = await response.text();
+      console.log("TOKEN:", token);
+  
+      // ❗ IMPORTANT CHECK
+      if (!token || token.length < 10) {
+        throw new Error("Invalid token received");
+      }
+  
+      localStorage.setItem("token", token);
+      localStorage.setItem("role", role);
+  
+      console.log("Redirecting to:", `/${role}/dashboard`);
+  
       navigate(`/${role}/dashboard`);
-    }, 1000);
+  
+    } catch (err) {
+      console.error(err);
+      setError("Invalid email or password");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -50,6 +71,7 @@ const Login = () => {
         onSubmit={handleLogin}
         className="relative z-10 bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl rounded-2xl p-10 w-full max-w-md text-white"
       >
+
         {/* Role Badge */}
         <div className="flex justify-between items-center mb-6">
           <span className="text-sm px-3 py-1 bg-white/20 rounded-full capitalize font-semibold">
@@ -83,7 +105,7 @@ const Login = () => {
           required
         />
 
-        <div className="relative mb-4">
+        <div className="relative mb-2">
           <input
             type={showPassword ? "text" : "password"}
             placeholder="Password"
@@ -98,6 +120,16 @@ const Login = () => {
           >
             {showPassword ? "Hide" : "Show"}
           </button>
+        </div>
+
+        {/* 🔵 NEW FORGOT PASSWORD LINK */}
+        <div className="text-right mb-4">
+          <span
+            onClick={() => navigate("/forgot-password")}
+            className="text-sm underline cursor-pointer text-yellow-300 hover:text-yellow-400"
+          >
+            Forgot Password?
+          </span>
         </div>
 
         {error && (
@@ -118,13 +150,45 @@ const Login = () => {
           <div className="flex-1 h-px bg-white/30"></div>
         </div>
 
-        {/* Google Button (UI Only) */}
-        <button
-          type="button"
-          className="w-full bg-white text-black py-3 rounded-lg font-semibold hover:bg-gray-200 transition"
-        >
-          Continue with Google
-        </button>
+        {/* Google Button */}
+
+
+<GoogleLogin
+  onSuccess={async (credentialResponse) => {
+    const token = credentialResponse.credential;
+
+    // Send token to backend
+    const response = await fetch("http://localhost:8080/api/auth/google", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ token, role})
+    });
+    if (!response.ok) {
+      const msg = await response.text();
+      setError(msg);
+      return;
+    }
+    const jwt = await response.text();
+
+    localStorage.setItem("token", jwt); 
+    localStorage.setItem("role", role);
+
+// ✅ ADD THIS (VERY IMPORTANT)
+localStorage.setItem("currentUser", JSON.stringify({
+  email: email || "google_user",
+  role: role
+}));
+
+navigate(`/${role}/dashboard`);
+
+    navigate(`/${role}/dashboard`);
+  }}
+  onError={() => {
+    console.log("Google Login Failed");
+  }}
+/>
 
         <p className="text-sm text-center mt-6">
           Don’t have an account?{" "}

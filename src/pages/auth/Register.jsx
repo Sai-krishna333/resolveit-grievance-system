@@ -24,12 +24,13 @@ const Register = () => {
     return regex.test(password);
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setError("");
 
     if (!validatePassword(formData.password)) {
       setError(
-        "Password must be minimum 6 characters, start with capital letter, contain 1 number & 1 special character."
+        "Password must be minimum 6 characters, contain 1 capital letter, 1 number & 1 special character."
       );
       return;
     }
@@ -41,15 +42,46 @@ const Register = () => {
 
     const users = JSON.parse(localStorage.getItem("users")) || [];
 
-    users.push({
+    // CHECK IF EMAIL ALREADY EXISTS
+    const emailExists = users.find(
+      (u) => u.email === formData.email
+    );
+
+    if (emailExists) {
+      setError("Email already registered. Please login.");
+      return;
+    }
+
+    const newUser = {
       name: formData.name,
       employeeId: formData.employeeId,
       dob: formData.dob,
       email: formData.email,
       password: formData.password,
       role,
-    });
+    };
 
+    // 🔵 SEND DATA TO SPRING BOOT BACKEND
+    try {
+      const response = await fetch("http://localhost:8080/api/users/register", {
+        method: "POST",
+        mode: "cors",   // ✅ FIX FOR CORS
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(newUser),
+      });
+
+      if (!response.ok) {
+        console.log("Backend returned error");
+      }
+
+    } catch (err) {
+      console.log("Backend not reachable yet");
+    }
+
+    // ORIGINAL LOCALSTORAGE LOGIC (UNCHANGED)
+    users.push(newUser);
     localStorage.setItem("users", JSON.stringify(users));
 
     alert("Registration Successful!");
@@ -67,7 +99,6 @@ const Register = () => {
         onSubmit={handleSubmit}
         className="relative z-10 bg-white/10 backdrop-blur-lg border border-white/20 shadow-2xl rounded-2xl p-10 w-full max-w-lg text-white"
       >
-        {/* Header */}
         <div className="flex justify-between items-center mb-6">
           <span className="text-sm px-3 py-1 bg-white/20 rounded-full capitalize font-semibold">
             {role} Register

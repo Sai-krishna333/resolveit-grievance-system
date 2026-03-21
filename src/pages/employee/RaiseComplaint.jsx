@@ -1,7 +1,9 @@
 import { useState } from "react";
-
+import { raiseComplaint } from "../../api/api";
 const RaiseComplaint = () => {
-  const currentUser = JSON.parse(localStorage.getItem("currentUser"));
+
+  // JWT version (no currentUser needed)
+const token = localStorage.getItem("token");
 
   const [formData, setFormData] = useState({
     title: "",
@@ -16,25 +18,44 @@ const RaiseComplaint = () => {
     });
   };
 
+  const generateGrievanceID = () => {
+    const stored = JSON.parse(localStorage.getItem("complaints")) || [];
+    const nextNumber = stored.length + 1;
+    const year = new Date().getFullYear();
+
+    return `GRV-${year}-${String(nextNumber).padStart(4, "0")}`;
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
-
-    const existingComplaints =
+    fetch("http://localhost:8080/api/complaints", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + token   // ✅ JWT HEADER
+      },
+      body: JSON.stringify(formData)
+    });
+    const stored =
       JSON.parse(localStorage.getItem("complaints")) || [];
 
+    const grievanceID = generateGrievanceID();
+
     const newComplaint = {
-      ...formData,
-      email: currentUser?.email,
+      grievanceId: grievanceID,
+      title: formData.title,
+      category: formData.category,
+      description: formData.description,
+      email: "from-token", // or remove later when backend extracts from JWT
       status: "Pending",
-      date: new Date().toLocaleDateString(),
+      date: new Date().toISOString().split("T")[0],
     };
 
-    localStorage.setItem(
-      "complaints",
-      JSON.stringify([...existingComplaints, newComplaint])
-    );
+    const updated = [...stored, newComplaint];
 
-    alert("Complaint submitted successfully!");
+    localStorage.setItem("complaints", JSON.stringify(updated));
+
+    alert(`Complaint submitted successfully!\nGrievance ID: ${grievanceID}`);
 
     setFormData({
       title: "",
@@ -45,6 +66,7 @@ const RaiseComplaint = () => {
 
   return (
     <div className="bg-white p-6 rounded-xl shadow max-w-2xl">
+
       <h2 className="text-2xl font-bold mb-6">Raise Complaint</h2>
 
       <form onSubmit={handleSubmit} className="space-y-4">
